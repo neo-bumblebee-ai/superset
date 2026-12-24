@@ -36,7 +36,11 @@ import ResizableContainer from 'src/dashboard/components/resizable/ResizableCont
 import BackgroundStyleDropdown from 'src/dashboard/components/menu/BackgroundStyleDropdown';
 import WithPopoverMenu from 'src/dashboard/components/menu/WithPopoverMenu';
 import backgroundStyleOptions from 'src/dashboard/util/backgroundStyleOptions';
-import { BACKGROUND_TRANSPARENT } from 'src/dashboard/util/constants';
+import {
+  BACKGROUND_TRANSPARENT,
+  GRID_COLUMN_COUNT,
+} from 'src/dashboard/util/constants';
+import { useIsPhone } from 'src/dashboard/util/phoneLayout';
 import { EMPTY_CONTAINER_Z_INDEX } from 'src/dashboard/constants';
 
 interface ColumnProps {
@@ -160,6 +164,7 @@ const Column = (props: ColumnProps) => {
     updateComponents,
   } = props;
 
+  const phone = useIsPhone() && !editMode;
   const [isFocused, setIsFocused] = useState(false);
 
   const handleDeleteComponent = useCallback(() => {
@@ -205,7 +210,9 @@ const Column = (props: ColumnProps) => {
         adjustableWidth
         adjustableHeight={false}
         widthStep={columnWidth}
-        widthMultiple={columnComponent.meta.width ?? 0}
+        widthMultiple={
+          phone ? GRID_COLUMN_COUNT : (columnComponent.meta.width ?? 0)
+        }
         heightMultiple={0}
         minWidthMultiple={minColumnWidth}
         maxWidthMultiple={
@@ -366,6 +373,7 @@ const Column = (props: ColumnProps) => {
       onResize,
       onResizeStart,
       onResizeStop,
+      phone,
     ],
   );
 

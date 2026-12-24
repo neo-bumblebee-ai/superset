@@ -22,6 +22,7 @@ import { css, styled } from '@apache-superset/core/theme';
 import { memo, FC } from 'react';
 import { Icons } from '@superset-ui/core/components/Icons';
 import { Button } from '@superset-ui/core/components';
+import { useIsPhone } from 'src/dashboard/util/phoneLayout';
 import { getFilterBarTestId } from '../utils';
 import FilterBarSettings from '../FilterBarSettings';
 
@@ -66,26 +67,33 @@ type HeaderProps = {
   toggleFiltersBar: (arg0: boolean) => void;
 };
 
-const Header: FC<HeaderProps> = ({ toggleFiltersBar }) => (
-  <Wrapper>
-    <TitleArea>
-      <span>{t('Filters and controls')}</span>
-      <FilterBarSettings />
-      <HeaderButton
-        {...getFilterBarTestId('collapse-button')}
-        buttonStyle="link"
-        buttonSize="xsmall"
-        onClick={() => toggleFiltersBar(false)}
-      >
-        <Icons.VerticalAlignTopOutlined
-          iconSize="xl"
-          css={css`
-            transform: rotate(-90deg);
-          `}
-        />
-      </HeaderButton>
-    </TitleArea>
-  </Wrapper>
-);
+const Header: FC<HeaderProps> = ({ toggleFiltersBar }) => {
+  const phone = useIsPhone();
+  return (
+    <Wrapper>
+      <TitleArea>
+        <span>{t('Filters and controls')}</span>
+        <FilterBarSettings />
+        <HeaderButton
+          {...getFilterBarTestId('collapse-button')}
+          buttonStyle="link"
+          buttonSize="xsmall"
+          onClick={() => toggleFiltersBar(false)}
+        >
+          {phone ? (
+            <Icons.CloseOutlined iconSize="xl" aria-label={t('Close')} />
+          ) : (
+            <Icons.VerticalAlignTopOutlined
+              iconSize="xl"
+              css={css`
+                transform: rotate(-90deg);
+              `}
+            />
+          )}
+        </HeaderButton>
+      </TitleArea>
+    </Wrapper>
+  );
+};
 
 export default memo(Header);

@@ -174,6 +174,8 @@ const calculateTotals = memoizeOne(
     ),
 );
 
+const NARROW_WIDTH = 480;
+
 export default function transformProps(
   chartProps: HeatmapChartProps,
 ): HeatmapTransformedProps {
@@ -325,6 +327,23 @@ export default function transformProps(
           : undefined,
     }));
 
+  // Values wider than their cell print on top of each other: leave them to the tooltip.
+  // The widths are estimates, at about 6px a character.
+  const longest = (labels: string[]) =>
+    Math.max(0, ...labels.map(label => label.length)) * 6;
+  const plotWidth =
+    width -
+    longest(
+      sortedYAxisValues.map(value =>
+        String(yAxisFormatter(value as string | number)),
+      ),
+    );
+  const valuesFit =
+    plotWidth / sortedXAxisValues.length >=
+    longest(
+      data.map(row => String(valueFormatter(row[metricLabel] as number))),
+    );
+
   const series: HeatmapSeriesOption[] = [
     {
       name: metricLabel,
@@ -363,7 +382,7 @@ export default function transformProps(
         return [[xIndex, yIndex, metricValue]];
       }) as any,
       label: {
-        show: showValues,
+        show: showValues && valuesFit,
         formatter: (params: CallbackDataParams) => {
           const paramsValue = params.value as (string | number)[];
           return valueFormatter(paramsValue?.[2] as number | null | undefined);
@@ -401,7 +420,8 @@ export default function transformProps(
     grid: {
       containLabel: true,
       bottom: bottomMargin,
-      left: leftMargin,
+      // Without room to spare the first letter of the longest label is cut off
+      left: width < NARROW_WIDTH && !Number(leftMargin) ? 8 : leftMargin,
     },
     legend: {
       show: false,
@@ -481,6 +501,7 @@ export default function transformProps(
       axisLabel: {
         formatter: xAxisFormatter,
         interval: xscaleInterval === -1 ? 'auto' : xscaleInterval - 1,
+        hideOverlap: true,
         rotate: xAxisLabelRotation,
       },
     },

@@ -359,4 +359,31 @@ describe('Heatmap transformProps', () => {
     );
     expect((resultWithoutLegend.echartOptions.legend as any).show).toBe(false);
   });
+
+  test('should leave values out when they are wider than their cell', () => {
+    const data = sparseData.map(row => ({ ...row, count: 123456.78 }));
+    const isShown = (width: number) => {
+      const chartProps = createChartProps({ showValues: true }, data);
+      const result = transformProps({
+        ...chartProps,
+        width,
+      } as HeatmapChartProps);
+      return (result.echartOptions.series as any)[0].label.show;
+    };
+    expect(isShown(800)).toBe(true);
+    expect(isShown(120)).toBe(false);
+  });
+
+  test('should keep room for the axis labels on a narrow chart', () => {
+    const left = (width: number, leftMargin: any) =>
+      (
+        transformProps({
+          ...createChartProps({ leftMargin }),
+          width,
+        } as HeatmapChartProps).echartOptions.grid as any
+      ).left;
+    expect(left(320, 'auto')).toBe(8);
+    expect(left(320, 50)).toBe(50);
+    expect(left(800, 'auto')).toBe('auto');
+  });
 });

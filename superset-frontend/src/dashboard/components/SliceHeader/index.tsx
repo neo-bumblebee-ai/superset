@@ -39,6 +39,7 @@ import { Tooltip, EditableTitle, Icons } from '@superset-ui/core/components';
 import { useSelector } from 'react-redux';
 import SliceHeaderControls from 'src/dashboard/components/SliceHeaderControls';
 import { SliceHeaderControlsProps } from 'src/dashboard/components/SliceHeaderControls/types';
+import { useIsPhone } from 'src/dashboard/util/phoneLayout';
 import FiltersBadge from 'src/dashboard/components/FiltersBadge';
 import CustomizationsBadge from 'src/dashboard/components/CustomizationsBadge';
 import { RootState } from 'src/dashboard/types';
@@ -181,6 +182,8 @@ const SliceHeader = forwardRef<HTMLDivElement, SliceHeaderProps>(
       'dashboard.slice.header',
     );
     const uiConfig = useUiConfig();
+    // The filters button at the bottom of the screen shows the count on a phone.
+    const phone = useIsPhone();
     const shouldShowRowLimitWarning =
       !isEmbedded() || uiConfig.showRowLimitWarning;
     const dashboardPageId = useContext(DashboardPageIdContext);
@@ -326,7 +329,7 @@ const SliceHeader = forwardRef<HTMLDivElement, SliceHeaderProps>(
                 <CustomizationsBadge chartId={slice.slice_id} />
               )}
 
-              {!uiConfig.hideChartControls && (
+              {!uiConfig.hideChartControls && !phone && (
                 <FiltersBadge chartId={slice.slice_id} />
               )}
 

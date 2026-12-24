@@ -46,6 +46,7 @@ import WithPopoverMenu from 'src/dashboard/components/menu/WithPopoverMenu';
 import backgroundStyleOptions from 'src/dashboard/util/backgroundStyleOptions';
 import { BACKGROUND_TRANSPARENT } from 'src/dashboard/util/constants';
 import { isEmbedded } from 'src/dashboard/util/isEmbedded';
+import { PHONE_QUERY } from 'src/dashboard/util/phoneLayout';
 import { EMPTY_CONTAINER_Z_INDEX } from 'src/dashboard/constants';
 import { isCurrentUserBot } from 'src/utils/isBot';
 
@@ -91,6 +92,20 @@ const GridRow = styled.div<{ editMode: boolean }>`
     & > :not(:last-child):not(.hover-menu) {
       ${!editMode && `margin-right: ${theme.sizeUnit * 4}px;`}
     }
+
+    ${!editMode &&
+    css`
+      @media ${PHONE_QUERY} {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        /* one pixel under the gutter, so rounding never pushes a tile to the next line */
+        gap: ${theme.sizeUnit * 4}px ${theme.sizeUnit * 4 - 1}px;
+
+        & > :not(:last-child):not(.hover-menu) {
+          margin-right: 0;
+        }
+      }
+    `}
 
     & .empty-droptarget {
       position: relative;

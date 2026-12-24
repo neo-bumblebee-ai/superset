@@ -33,6 +33,7 @@ import { Droppable } from 'src/dashboard/components/dnd/DragDroppable';
 import DashboardComponent from 'src/dashboard/containers/DashboardComponent';
 import WithPopoverMenu from 'src/dashboard/components/menu/WithPopoverMenu';
 import getDirectPathToTabIndex from 'src/dashboard/util/getDirectPathToTabIndex';
+import { PHONE_QUERY, useIsPhone } from 'src/dashboard/util/phoneLayout';
 import { URL_PARAMS } from 'src/constants';
 import { getUrlParam } from 'src/utils/urlUtils';
 import {
@@ -80,6 +81,19 @@ const FiltersPanel = styled.div<{ width: number; hidden: boolean }>`
   z-index: 11;
   width: ${({ width }) => width}px;
   ${({ hidden }) => hidden && `display: none;`}
+`;
+
+// iOS zooms the page in when an input with smaller text gets the focus.
+const NO_ZOOM_ON_FOCUS = 'font-size: 16px !important;';
+
+// On a phone the filters cover the whole screen while they are open.
+// @z-index-above-dashboard-header (99) + 2 = 101
+const PhoneFiltersPanel = styled.div<{ open: boolean; hidden: boolean }>`
+  ${({ open }) => open && `position: fixed; inset: 0; z-index: 101;`}
+  ${({ hidden }) => hidden && `display: none;`}
+  input {
+    ${NO_ZOOM_ON_FOCUS}
+  }
 `;
 
 const StickyPanel = styled.div<{ width: number }>`
@@ -290,6 +304,15 @@ const StyledDashboardContent = styled.div<{
       margin: ${theme.sizeUnit * 4}px;
       margin-left: ${marginLeft}px;
 
+      @media ${PHONE_QUERY} {
+        /* room for the filters button */
+        margin-bottom: ${theme.sizeUnit * 18}px;
+
+        input {
+          ${NO_ZOOM_ON_FOCUS}
+        }
+      }
+
       ${editMode &&
       `
       max-width: calc(100% - ${
@@ -455,6 +478,8 @@ const DashboardBuilder = () => {
     ELEMENT_ON_SCREEN_OPTIONS,
   );
 
+  const phone = useIsPhone() && !editMode;
+
   const showFilterBar = !editMode && nativeFiltersEnabled;
 
   const offset =
@@ -467,6 +492,7 @@ const DashboardBuilder = () => {
   const draggableStyle = useMemo(
     () => ({
       marginLeft:
+        phone ||
         dashboardFiltersOpen ||
         editMode ||
         !nativeFiltersEnabled ||
@@ -479,6 +505,7 @@ const DashboardBuilder = () => {
       editMode,
       filterBarOrientation,
       nativeFiltersEnabled,
+      phone,
     ],
   );
 
@@ -605,13 +632,32 @@ const DashboardBuilder = () => {
 
   const isVerticalFilterBarVisible =
     showFilterBar && filterBarOrientation === FilterBarOrientation.Vertical;
-  const headerFilterBarWidth = isVerticalFilterBarVisible
-    ? currentFilterBarWidth
-    : 0;
+  const headerFilterBarWidth =
+    isVerticalFilterBarVisible && !phone ? currentFilterBarWidth : 0;
 
   return (
     <DashboardWrapper>
-      {isVerticalFilterBarVisible && (
+      {isVerticalFilterBarVisible && phone && (
+        <PhoneFiltersPanel
+          open={dashboardFiltersOpen}
+          hidden={isReport}
+          data-test="dashboard-filters-panel"
+        >
+          <ErrorBoundary>
+            <FilterBar
+              orientation={FilterBarOrientation.Vertical}
+              verticalConfig={{
+                filtersOpen: dashboardFiltersOpen,
+                toggleFiltersBar: toggleDashboardFiltersOpen,
+                width: CLOSED_FILTER_BAR_WIDTH,
+                height: '100%',
+                offset: 0,
+              }}
+            />
+          </ErrorBoundary>
+        </PhoneFiltersPanel>
+      )}
+      {isVerticalFilterBarVisible && !phone && (
         <ResizableSidebar
           id={`dashboard:${dashboardId}`}
           enable={dashboardFiltersOpen}

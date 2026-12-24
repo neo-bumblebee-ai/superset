@@ -16,7 +16,15 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { createContext, lazy, FC, useEffect, useMemo, useRef } from 'react';
+import {
+  createContext,
+  lazy,
+  FC,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import { Global } from '@emotion/react';
 import { useHistory } from 'react-router-dom';
 import { t } from '@apache-superset/core/translation';
@@ -33,6 +41,7 @@ import {
 import { hydrateDashboard } from 'src/dashboard/actions/hydrate';
 import { setDatasources } from 'src/dashboard/actions/datasources';
 import injectCustomCss from 'src/dashboard/util/injectCustomCss';
+import { addViewportMeta } from 'src/dashboard/util/phoneLayout';
 import {
   getAllActiveFilters,
   getRelevantDataMask,
@@ -124,6 +133,7 @@ export const DashboardPage: FC<PageProps> = ({ idOrSlug }: PageProps) => {
     (state: RootState) => state.dashboardInfo.theme,
   );
   const { addDangerToast } = useToasts();
+  useLayoutEffect(addViewportMeta, []);
   const { result: dashboard, error: dashboardApiError } =
     useDashboard(idOrSlug);
   const { result: charts, error: chartsApiError } =

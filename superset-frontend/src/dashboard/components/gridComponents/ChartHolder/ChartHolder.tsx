@@ -30,6 +30,7 @@ import { Draggable } from 'src/dashboard/components/dnd/DragDroppable';
 import HoverMenu from 'src/dashboard/components/menu/HoverMenu';
 import ResizableContainer from 'src/dashboard/components/resizable/ResizableContainer';
 import getChartAndLabelComponentIdFromPath from 'src/dashboard/util/getChartAndLabelComponentIdFromPath';
+import { getPhoneColumns, useIsPhone } from 'src/dashboard/util/phoneLayout';
 import useFilterFocusHighlightStyles from 'src/dashboard/util/useFilterFocusHighlightStyles';
 import { AntdThemeProvider } from '@superset-ui/core/components';
 import { COLUMN_TYPE, ROW_TYPE } from 'src/dashboard/util/componentTypes';
@@ -165,7 +166,11 @@ const ChartHolder = ({
     };
   }, [outlinedComponentId]);
 
+  const phone = useIsPhone() && !editMode;
   const widthMultiple = useMemo(() => {
+    if (phone) {
+      return getPhoneColumns(component, parentComponent, getComponentById);
+    }
     const columnParentWidth = getComponentById(
       parentComponent.parents?.find(parent => parent.startsWith(COLUMN_TYPE)),
     )?.meta?.width;
@@ -178,13 +183,7 @@ const ChartHolder = ({
     }
 
     return widthMultiple;
-  }, [
-    component,
-    getComponentById,
-    parentComponent.meta.width,
-    parentComponent.parents,
-    parentComponent.type,
-  ]);
+  }, [component, getComponentById, parentComponent, phone]);
 
   const { chartWidth, chartHeight } = useMemo(() => {
     let width = 0;

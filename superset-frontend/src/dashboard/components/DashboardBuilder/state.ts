@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { URL_PARAMS } from 'src/constants';
 import { getUrlParam } from 'src/utils/urlUtils';
 import { RootState } from 'src/dashboard/types';
+import { isPhone } from 'src/dashboard/util/phoneLayout';
 import { isFeatureEnabled, FeatureFlag } from '@superset-ui/core';
 import {
   useFilters,
@@ -93,6 +94,7 @@ export const useNativeFilters = () => {
       (isFeatureEnabled(FeatureFlag.FilterBarClosedByDefault) &&
         expandFilters === null) ||
       expandFilters === false ||
+      isPhone() ||
       (filterValues.length === 0 &&
         chartCustomizations.length === 0 &&
         nativeFiltersEnabled)

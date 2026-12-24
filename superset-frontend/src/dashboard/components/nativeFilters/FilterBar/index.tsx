@@ -54,6 +54,7 @@ import {
 import { useImmer } from 'use-immer';
 import { isEmpty, isEqual, debounce } from 'lodash';
 import { getInitialDataMask } from 'src/dataMask/reducer';
+import { isPhone } from 'src/dashboard/util/phoneLayout';
 import { URL_PARAMS } from 'src/constants';
 import { applicationRoot } from 'src/utils/getBootstrapData';
 import { getUrlParam } from 'src/utils/urlUtils';
@@ -413,9 +414,12 @@ const FilterBar: FC<FiltersBarProps> = ({
     [],
   );
 
+  const toggleFiltersBar = verticalConfig?.toggleFiltersBar;
   const handleApply = useCallback(() => {
     dispatch(logEvent(LOG_ACTIONS_CHANGE_DASHBOARD_FILTER, {}));
     setUpdateKey(1);
+    // The panel covers the charts on a phone: close it to show the result.
+    if (isPhone()) toggleFiltersBar?.(false);
 
     const filtersToApply = getFiltersToApply(
       dataMaskSelected,
@@ -484,6 +488,7 @@ const FilterBar: FC<FiltersBarProps> = ({
     pendingCustomizationDataMasks,
     hasClearedChartCustomizations,
     chartCustomizationValues,
+    toggleFiltersBar,
   ]);
 
   const handleClearAll = useCallback(() => {

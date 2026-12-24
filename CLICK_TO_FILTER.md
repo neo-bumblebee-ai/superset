@@ -19,7 +19,7 @@ under the License.
 
 # Click to filter
 
-Apache Superset 6.1.0 with one change: clicking a mark filters the dashboard on every chart that shows groups or time. This is an independent fork, not an Apache Software Foundation release. Everything else is stock 6.1.0.
+Apache Superset 6.1.0 with two changes: clicking a mark filters the dashboard on every chart that shows groups or time, and dashboards have a [layout for phones](#on-a-phone). This is an independent fork, not an Apache Software Foundation release. Everything else is stock 6.1.0.
 
 | Chart | 6.1.0 | Here |
 |---|---|---|
@@ -35,6 +35,17 @@ Apache Superset 6.1.0 with one change: clicking a mark filters the dashboard on 
 - A chart with a dimension still filters by the dimension, as before.
 
 The logic is in `superset-frontend/plugins/plugin-chart-echarts/src/utils/crossFilter.ts`.
+
+## On a phone
+
+Stock 6.1.0 draws the desktop page and shrinks it. Here, on screens up to 767px wide:
+
+- Every chart takes the full width. Small tiles stand two in a row.
+- A **Filters** button with the number of active filters opens them full screen. Applying them closes the panel.
+- A heatmap leaves out values that do not fit their cell. Tap the cell to read them.
+- Nothing changes in edit mode or in the saved layout.
+
+The logic is in `superset-frontend/src/dashboard/util/phoneLayout.ts`.
 
 ## Using it
 

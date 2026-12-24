@@ -32,12 +32,13 @@ import {
 import { useSelector } from 'react-redux';
 import cx from 'classnames';
 import { t } from '@apache-superset/core/translation';
-import { styled, useTheme } from '@apache-superset/core/theme';
+import { css, styled, useTheme } from '@apache-superset/core/theme';
 import { RootState } from 'src/dashboard/types';
-import { DataMaskStateWithId } from '@superset-ui/core';
+import { DataMaskStateWithId, isDefined } from '@superset-ui/core';
 import { Icons } from '@superset-ui/core/components/Icons';
-import { EmptyState, Loading } from '@superset-ui/core/components';
+import { Button, EmptyState, Loading } from '@superset-ui/core/components';
 import { useChartLayoutItems } from 'src/dashboard/util/useChartLayoutItems';
+import { PHONE_QUERY, useIsPhone } from 'src/dashboard/util/phoneLayout';
 import { useChartIds } from 'src/dashboard/util/charts/useChartIds';
 import { getFilterBarTestId, useChartsVerboseMaps } from './utils';
 import { VerticalBarProps } from './types';
@@ -61,6 +62,15 @@ const BarWrapper = styled.div<{ width: number }>`
   &.open {
     width: ${({ width }) => width}px; // arbitrary...
   }
+  @media ${PHONE_QUERY} {
+    &,
+    &.open {
+      width: 100%;
+    }
+    &.open {
+      height: 100%;
+    }
+  }
 `;
 
 const Bar = styled.div<{ width: number }>`
@@ -83,6 +93,25 @@ const Bar = styled.div<{ width: number }>`
     display: none;
     &.open {
       display: flex;
+    }
+    @media ${PHONE_QUERY} {
+      width: 100%;
+      height: 100%;
+    }
+  `}
+`;
+
+const PhoneFiltersButton = styled(Button)`
+  ${({ theme }) => css`
+    && {
+      position: fixed;
+      z-index: 100;
+      right: ${theme.sizeUnit * 4}px;
+      bottom: calc(${theme.sizeUnit * 4}px + env(safe-area-inset-bottom, 0px));
+      height: ${theme.sizeUnit * 11}px;
+      padding: 0 ${theme.sizeUnit * 5}px;
+      border-radius: ${theme.sizeUnit * 6}px;
+      box-shadow: ${theme.boxShadowSecondary};
     }
   `}
 `;
@@ -144,6 +173,7 @@ const VerticalFilterBar: FC<VerticalBarProps> = ({
   onClearAllComplete,
 }) => {
   const theme = useTheme();
+  const phone = useIsPhone();
   const [isScrolling, setIsScrolling] = useState(false);
   const timeout = useRef<any>();
 
@@ -172,8 +202,12 @@ const VerticalFilterBar: FC<VerticalBarProps> = ({
   }, [onScroll]);
 
   const tabPaneStyle = useMemo(
-    () => ({ overflow: 'auto', height, overscrollBehavior: 'contain' }),
-    [height],
+    () => ({
+      overflow: 'auto',
+      overscrollBehavior: 'contain',
+      ...(phone ? { flex: 1, minHeight: 0 } : { height }),
+    }),
+    [height, phone],
   );
 
   const dataMask = useSelector<RootState, DataMaskStateWithId>(
@@ -188,6 +222,13 @@ const VerticalFilterBar: FC<VerticalBarProps> = ({
     chartLayoutItems,
     verboseMaps,
   });
+
+  const activeFilterCount =
+    selectedCrossFilters.length +
+    filterValues.filter(({ id }) => {
+      const value = dataMask[id]?.filterState?.value;
+      return Array.isArray(value) ? value.length > 0 : isDefined(value);
+    }).length;
 
   // Determine available section types
   const availableSectionTypes = useMemo(() => {
@@ -262,9 +303,22 @@ const VerticalFilterBar: FC<VerticalBarProps> = ({
         className={cx({ open: filtersOpen })}
         width={width}
       >
+        {phone && !filtersOpen && (
+          <PhoneFiltersButton
+            {...getFilterBarTestId('phone-button')}
+            buttonStyle="primary"
+            onClick={openFiltersBar}
+            icon={<Icons.FilterOutlined iconSize="l" />}
+            aria-label={t('Filters, %s active', activeFilterCount)}
+          >
+            {activeFilterCount > 0
+              ? t('Filters (%s)', activeFilterCount)
+              : t('Filters')}
+          </PhoneFiltersButton>
+        )}
         <CollapsedBar
           {...getFilterBarTestId('collapsable')}
-          className={cx({ open: !filtersOpen })}
+          className={cx({ open: !filtersOpen && !phone })}
           onClick={openFiltersBar}
           role="button"
           offset={offset}
