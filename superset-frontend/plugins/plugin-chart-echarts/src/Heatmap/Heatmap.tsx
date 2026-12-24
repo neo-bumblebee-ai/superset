@@ -18,15 +18,42 @@
  */
 import { HeatmapTransformedProps } from './types';
 import Echart from '../components/Echart';
+import { EventHandlers } from '../types';
+import { getMarkCrossFilter } from '../utils/crossFilter';
 
 export default function Heatmap(props: HeatmapTransformedProps) {
-  const { height, width, echartOptions, refs } = props;
+  const {
+    height,
+    width,
+    echartOptions,
+    refs,
+    setDataMask,
+    emitCrossFilters,
+    filterState,
+    getCellFilterParts,
+  } = props;
+
+  const eventHandlers: EventHandlers = {
+    click: ({ value }) => {
+      if (!emitCrossFilters || !getCellFilterParts || !Array.isArray(value)) {
+        return;
+      }
+      setDataMask?.(
+        getMarkCrossFilter(
+          getCellFilterParts(value[0], value[1]),
+          filterState?.selectedValues || [],
+        ).dataMask,
+      );
+    },
+  };
+
   return (
     <Echart
       refs={refs}
       height={height}
       width={width}
       echartOptions={echartOptions}
+      eventHandlers={eventHandlers}
     />
   );
 }

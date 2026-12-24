@@ -19,6 +19,7 @@
 import {
   NumberFormats,
   QueryFormColumn,
+  ensureIsArray,
   getColumnLabel,
   getMetricLabel,
   getSequentialSchemeRegistry,
@@ -41,6 +42,7 @@ import { getDefaultTooltip } from '../utils/tooltip';
 import { Refs } from '../types';
 import { parseAxisBound } from '../utils/controls';
 import { getPercentFormatter } from '../utils/formatters';
+import { dimUnselected } from '../utils/crossFilter';
 
 type EChartsOption = ComposeOption<HeatmapSeriesOption>;
 
@@ -176,8 +178,18 @@ export default function transformProps(
   chartProps: HeatmapChartProps,
 ): HeatmapTransformedProps {
   const refs: Refs = {};
-  const { width, height, formData, queriesData, datasource, theme } =
-    chartProps;
+  const {
+    width,
+    height,
+    formData,
+    rawFormData,
+    queriesData,
+    datasource,
+    theme,
+    hooks,
+    filterState,
+    emitCrossFilters,
+  } = chartProps;
   const {
     bottomMargin,
     xAxis,
@@ -289,6 +301,30 @@ export default function transformProps(
     sortedYAxisValues.map((value, index) => [value, index]),
   );
 
+  const getCellFilterParts = (xIndex: number, yIndex: number) =>
+    [
+      {
+        column: rawFormData?.x_axis ?? xAxis,
+        value: sortedXAxisValues[xIndex],
+        format: xAxisFormatter,
+        coltype: coltypes[0],
+      },
+      {
+        column: rawFormData?.groupby ?? groupby,
+        value: sortedYAxisValues[yIndex],
+        format: yAxisFormatter,
+        coltype: coltypes[1],
+      },
+    ].map(({ column, value, format, coltype }) => ({
+      column: ensureIsArray(column)[0] as QueryFormColumn,
+      value,
+      label: format(value as string | number),
+      timeGrain:
+        coltype === GenericDataType.Temporal
+          ? formData.timeGrainSqla
+          : undefined,
+    }));
+
   const series: HeatmapSeriesOption[] = [
     {
       name: metricLabel,
@@ -349,6 +385,17 @@ export default function transformProps(
       },
     },
   ];
+
+  // After a click, fade every cell but the selected one
+  const selected: string[] = filterState?.selectedValues || [];
+  if (selected.length) {
+    series[0].data = dimUnselected(
+      series[0].data as any[],
+      ([xIndex, yIndex]) =>
+        String(sortedXAxisValues[xIndex]) === selected[0] &&
+        String(sortedYAxisValues[yIndex]) === selected[1],
+    );
+  }
 
   const echartOptions: EChartsOption = {
     grid: {
@@ -452,5 +499,9 @@ export default function transformProps(
     width,
     height,
     formData,
+    setDataMask: hooks?.setDataMask,
+    emitCrossFilters,
+    filterState,
+    getCellFilterParts,
   };
 }

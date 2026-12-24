@@ -156,6 +156,8 @@ export type EchartsMixedTimeseriesChartTransformedProps =
       xAxis: {
         label: string;
         type: AxisType;
+        column?: QueryFormColumn;
+        timeGrain?: string;
       };
       onFocusedSeries: (series: string | null) => void;
     };

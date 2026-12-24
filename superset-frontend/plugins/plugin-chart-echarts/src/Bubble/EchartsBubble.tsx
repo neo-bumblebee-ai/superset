@@ -18,14 +18,46 @@
  */
 import { BubbleChartTransformedProps } from './types';
 import Echart from '../components/Echart';
+import { EventHandlers } from '../types';
+import { getMarkCrossFilter } from '../utils/crossFilter';
 
 export default function EchartsBubble(props: BubbleChartTransformedProps) {
-  const { height, width, echartOptions, refs, formData } = props;
+  const {
+    height,
+    width,
+    echartOptions,
+    refs,
+    formData,
+    setDataMask,
+    emitCrossFilters,
+    filterState,
+  } = props;
+
+  const eventHandlers: EventHandlers = {
+    click: ({ value }) => {
+      if (!emitCrossFilters || !Array.isArray(value)) {
+        return;
+      }
+      // Each bubble holds [x, y, size, entity, series]
+      const { entity, series } = formData;
+      setDataMask(
+        getMarkCrossFilter(
+          [
+            { column: entity, value: value[3] },
+            ...(series ? [{ column: series, value: value[4] }] : []),
+          ],
+          filterState?.selectedValues || [],
+        ).dataMask,
+      );
+    },
+  };
+
   return (
     <Echart
       height={height}
       width={width}
       echartOptions={echartOptions}
+      eventHandlers={eventHandlers}
       refs={refs}
       vizType={formData.vizType}
     />

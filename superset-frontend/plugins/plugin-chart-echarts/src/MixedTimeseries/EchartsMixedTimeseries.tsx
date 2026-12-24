@@ -30,6 +30,11 @@ import { EchartsMixedTimeseriesChartTransformedProps } from './types';
 import Echart from '../components/Echart';
 import { EventHandlers } from '../types';
 import { formatSeriesName } from '../utils/series';
+import {
+  canCrossFilterByAxis,
+  getClickedPoint,
+  getMarkCrossFilter,
+} from '../utils/crossFilter';
 
 export default function EchartsMixedTimeseries({
   height,
@@ -105,6 +110,28 @@ export default function EchartsMixedTimeseries({
     [groupby, groupbyB, isFirstQuery, labelMap, labelMapB, selectedValues],
   );
 
+  // Without dimensions a click selects the x-axis value: a name, or a time bucket such as a month
+  const hasDimensions = groupby.length > 0 || groupbyB.length > 0;
+  const canCrossFilterByXAxis =
+    !hasDimensions && canCrossFilterByAxis(xAxis.type, xAxis.timeGrain);
+
+  const getXAxisCrossFilterDataMask = useCallback(
+    (value: string | number) =>
+      getMarkCrossFilter(
+        [
+          {
+            column: xAxis.column ?? xAxis.label,
+            value,
+            label: xValueFormatter(value as number),
+            timeGrain:
+              xAxis.type === AxisType.Time ? xAxis.timeGrain : undefined,
+          },
+        ],
+        Object.values(selectedValues || {}),
+      ),
+    [selectedValues, xAxis, xValueFormatter],
+  );
+
   const handleChange = useCallback(
     (seriesName: string, seriesIndex: number) => {
       const isFirst = isFirstQuery(seriesIndex);
@@ -131,7 +158,12 @@ export default function EchartsMixedTimeseries({
   const eventHandlers: EventHandlers = {
     click: props => {
       const { seriesName, seriesIndex } = props;
-      handleChange(seriesName, seriesIndex);
+      const xAxisValue = getClickedPoint(props)?.[0];
+      if (!canCrossFilterByXAxis) {
+        handleChange(seriesName, seriesIndex);
+      } else if (emitCrossFilters && xAxisValue != null) {
+        setDataMask(getXAxisCrossFilterDataMask(xAxisValue).dataMask);
+      }
     },
     mouseout: () => {
       onFocusedSeries(null);
@@ -191,11 +223,19 @@ export default function EchartsMixedTimeseries({
         const hasCrossFilter =
           (isFirst && groupby.length > 0) || (!isFirst && groupbyB.length > 0);
 
+        let crossFilter;
+        if (hasCrossFilter) {
+          crossFilter = getCrossFilterDataMask(seriesName, seriesIndex);
+        } else if (canCrossFilterByXAxis) {
+          const xAxisValue = getClickedPoint(eventParams)?.[0];
+          if (xAxisValue != null) {
+            crossFilter = getXAxisCrossFilterDataMask(xAxisValue);
+          }
+        }
+
         onContextMenu(pointerEvent.clientX, pointerEvent.clientY, {
           drillToDetail: drillToDetailFilters,
-          crossFilter: hasCrossFilter
-            ? getCrossFilterDataMask(seriesName, seriesIndex)
-            : undefined,
+          crossFilter,
           drillBy: {
             filters: drillByFilters,
             groupbyFieldName: isFirst ? 'groupby' : 'groupby_b',
@@ -213,7 +253,8 @@ export default function EchartsMixedTimeseries({
       width={width}
       echartOptions={echartOptions}
       eventHandlers={eventHandlers}
-      selectedValues={selectedValues}
+      // Highlighting works by series; x-axis values are faded in transformProps
+      selectedValues={hasDimensions ? selectedValues : undefined}
       vizType={formData.vizType}
     />
   );

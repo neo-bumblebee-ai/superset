@@ -123,6 +123,7 @@ import {
 } from '../utils/formatters';
 import { safeParseEChartOptions } from '../utils/safeEChartOptionsParser';
 import { mergeCustomEChartOptions } from '../utils/mergeCustomEChartOptions';
+import { dimUnselected } from '../utils/crossFilter';
 
 const visibleDashPatterns: ([number, number] | 'dashed' | 'dotted')[] = [
   'dashed',
@@ -587,6 +588,17 @@ export default function transformProps(
 
     series.unshift(baselineSeries);
   }
+  // A click on an unsplit chart selects an x-axis value, so fade the other values.
+  const selectedXValues: string[] = filterState?.selectedValues || [];
+  if (!groupBy.length && selectedXValues.length) {
+    series.forEach(entry => {
+      // eslint-disable-next-line no-param-reassign
+      entry.data = dimUnselected((entry.data as any[]) || [], value =>
+        selectedXValues.includes(String(value[isHorizontal ? 1 : 0])),
+      ) as any;
+    });
+  }
+
   const selectedValues = (filterState.selectedValues || []).reduce(
     (acc: Record<string, number>, selectedValue: string) => {
       const index = series.findIndex(({ name }) => name === selectedValue);
@@ -1217,6 +1229,8 @@ export default function transformProps(
     xAxis: {
       label: xAxisLabel,
       type: xAxisType,
+      column: chartProps.rawFormData?.x_axis ?? xAxisLabel,
+      timeGrain: timeGrainSqla,
     },
     refs,
     coltypeMapping: dataTypes,

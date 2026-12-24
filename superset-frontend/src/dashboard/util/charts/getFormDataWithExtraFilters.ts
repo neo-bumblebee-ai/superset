@@ -464,7 +464,14 @@ export default function getFormDataWithExtraFilters({
   let extraData: JsonObject = {};
   const filterIdsAppliedOnChart = Object.entries(activeFilters)
     .filter(([, activeFilter]) => activeFilter.scope.includes(chart.id))
-    .map(([filterId]) => filterId);
+    .map(([filterId]) => filterId)
+    // Only one time range can apply, and the last one wins. A click on a time bucket narrows what
+    // the time range filter already shows, so cross-filters (keyed by chart id) go last.
+    .sort(
+      (a, b) =>
+        Number(Boolean(chartConfiguration?.[Number(a)])) -
+        Number(Boolean(chartConfiguration?.[Number(b)])),
+    );
 
   if (filterIdsAppliedOnChart.length) {
     const aggregatedFormData = getExtraFormData(

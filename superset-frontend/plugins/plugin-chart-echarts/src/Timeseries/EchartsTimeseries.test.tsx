@@ -396,3 +396,52 @@ test('does not emit cross-filter when no dimensions and time-based X-axis', asyn
     expect(setDataMaskMock).not.toHaveBeenCalled();
   }
 });
+
+const clickLatestChart = (event: object) => {
+  const [props] = mockEchart.mock.calls.at(-1) as [EchartsProps];
+  props.eventHandlers?.click(event);
+};
+
+test('clicking a time bucket sets the time range', async () => {
+  const setDataMask = jest.fn();
+  render(
+    <EchartsTimeseries
+      {...defaultProps}
+      emitCrossFilters
+      setDataMask={setDataMask}
+      xAxis={{ label: 'Month', type: AxisType.Time, timeGrain: 'P1M' }}
+    />,
+  );
+  // A negative bar is an object, so its point is only in `value`
+  const value = [Date.UTC(2024, 1, 1), -5];
+  clickLatestChart({ seriesName: 'Sales', data: { value }, value });
+  await waitFor(() => expect(setDataMask).toHaveBeenCalledTimes(1));
+  expect(setDataMask.mock.calls[0][0].extraFormData).toEqual({
+    time_range: '2024-02-01T00:00:00 : 2024-03-01T00:00:00',
+  });
+});
+
+test('clicking a horizontal bar filters by its name and the real column', async () => {
+  const setDataMask = jest.fn();
+  render(
+    <EchartsTimeseries
+      {...defaultProps}
+      emitCrossFilters
+      setDataMask={setDataMask}
+      formData={{
+        ...defaultFormData,
+        orientation: OrientationType.Horizontal,
+      }}
+      xAxis={{
+        label: 'Client country',
+        column: 'client_country',
+        type: AxisType.Category,
+      }}
+    />,
+  );
+  clickLatestChart({ seriesName: 'Written', value: [3270000, 'Canada'] });
+  await waitFor(() => expect(setDataMask).toHaveBeenCalledTimes(1));
+  expect(setDataMask.mock.calls[0][0].extraFormData.filters).toEqual([
+    { col: 'client_country', op: 'IN', val: ['Canada'] },
+  ]);
+});

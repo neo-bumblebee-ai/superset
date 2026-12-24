@@ -21,6 +21,7 @@ import {
   AnnotationLayer,
   AxisType,
   ContributionType,
+  QueryFormColumn,
   QueryFormData,
   QueryFormMetric,
   TimeFormatter,
@@ -116,6 +117,8 @@ export type TimeseriesChartTransformedProps =
       xAxis: {
         label: string;
         type: AxisType;
+        column?: QueryFormColumn;
+        timeGrain?: string;
       };
       onFocusedSeries: (series: string | null) => void;
     };

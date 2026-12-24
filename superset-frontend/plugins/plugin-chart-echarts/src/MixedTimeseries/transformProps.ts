@@ -104,6 +104,7 @@ import {
 } from '../utils/formatters';
 import { getMetricDisplayName } from '../utils/metricDisplayName';
 import { mergeCustomEChartOptions } from '../utils/mergeCustomEChartOptions';
+import { dimUnselected } from '../utils/crossFilter';
 
 const getFormatter = (
   customFormatters: Record<string, ValueFormatter>,
@@ -228,6 +229,7 @@ export default function transformProps(
     metricsB = [],
   }: EchartsMixedTimeseriesFormData = { ...DEFAULT_FORM_DATA, ...formData };
 
+  const hasDimensions = groupby.length > 0 || groupbyB.length > 0;
   const refs: Refs = {};
   const colorScale = CategoricalColorNamespace.getScale(colorScheme as string);
 
@@ -474,6 +476,7 @@ export default function transformProps(
         stackIdSuffix: '\na',
         yAxisIndex,
         filterState,
+        hasDimensions,
         seriesKey: entry.name,
         sliceId,
         queryIndex: 0,
@@ -548,6 +551,7 @@ export default function transformProps(
         stackIdSuffix: '\nb',
         yAxisIndex: yAxisIndexB,
         filterState,
+        hasDimensions,
         seriesKey: entry.name,
         sliceId,
         queryIndex: 1,
@@ -571,6 +575,17 @@ export default function transformProps(
       mapSeriesIdToAxis(transformedSeries, yAxisIndexB);
     }
   });
+
+  // A click on an unsplit chart selects an x-axis value, so fade the other values.
+  const selectedXValues: string[] = filterState?.selectedValues || [];
+  if (!hasDimensions && selectedXValues.length) {
+    series.forEach(entry => {
+      // eslint-disable-next-line no-param-reassign
+      entry.data = dimUnselected((entry.data as any[]) || [], value =>
+        selectedXValues.includes(String(value[0])),
+      ) as any;
+    });
+  }
 
   // default to 0-100% range when doing row-level contribution chart
   if (contributionMode === 'row' && stack) {
@@ -909,6 +924,8 @@ export default function transformProps(
     xAxis: {
       label: xAxisLabel,
       type: xAxisType,
+      column: chartProps.rawFormData?.x_axis ?? xAxisLabel,
+      timeGrain: timeGrainSqla,
     },
     refs,
     coltypeMapping,

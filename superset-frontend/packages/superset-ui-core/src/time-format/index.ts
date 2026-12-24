@@ -51,3 +51,4 @@ export { default as normalizeTimestamp } from './utils/normalizeTimestamp';
 export { default as denormalizeTimestamp } from './utils/denormalizeTimestamp';
 
 export * from './types';
+export { default as createTimeRangeFromGranularity } from './utils/createTimeRangeFromGranularity';

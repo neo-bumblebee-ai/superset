@@ -37,6 +37,7 @@ import { parseAxisBound } from '../utils/controls';
 import { getDefaultTooltip } from '../utils/tooltip';
 import { getPadding } from '../Timeseries/transformers';
 import { convertInteger } from '../utils/convertInteger';
+import { dimUnselected } from '../utils/crossFilter';
 import { NULL_STRING } from '../constants';
 
 const isIterable = (obj: any): obj is Iterable<any> =>
@@ -96,8 +97,17 @@ export function formatTooltip(
 }
 
 export default function transformProps(chartProps: EchartsBubbleChartProps) {
-  const { height, width, hooks, queriesData, formData, inContextMenu, theme } =
-    chartProps;
+  const {
+    height,
+    width,
+    hooks,
+    queriesData,
+    formData,
+    inContextMenu,
+    theme,
+    filterState,
+    emitCrossFilters,
+  } = chartProps;
 
   const { data = [] } = queriesData[0];
   const {
@@ -169,6 +179,20 @@ export default function transformProps(chartProps: EchartsBubbleChartProps) {
   });
 
   normalizeSymbolSize(series, maxBubbleSize);
+
+  // After a click, fade every bubble but the selected one
+  const selected: string[] = filterState?.selectedValues || [];
+  if (selected.length) {
+    series.forEach(entry => {
+      // eslint-disable-next-line no-param-reassign
+      entry.data = dimUnselected(
+        entry.data as any[],
+        value =>
+          String(value[3]) === selected[0] &&
+          (selected.length < 2 || String(value[4]) === selected[1]),
+      );
+    });
+  }
 
   const xAxisFormatter = getNumberFormatter(xAxisFormat);
   const yAxisFormatter = getNumberFormatter(yAxisFormat);
@@ -256,7 +280,8 @@ export default function transformProps(chartProps: EchartsBubbleChartProps) {
       ...getDefaultTooltip(refs),
       formatter: (params: any): string =>
         formatTooltip(
-          params,
+          // A faded bubble is an object, so read its numbers from `value`
+          { ...params, data: params.value },
           xAxisLabel,
           yAxisLabel,
           sizeLabel,
@@ -277,6 +302,8 @@ export default function transformProps(chartProps: EchartsBubbleChartProps) {
     echartOptions,
     onContextMenu,
     setDataMask,
+    emitCrossFilters,
+    filterState,
     formData,
   };
 }

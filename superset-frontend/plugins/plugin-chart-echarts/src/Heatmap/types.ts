@@ -24,6 +24,7 @@ import {
   RgbaColor,
 } from '@superset-ui/core';
 import { BaseChartProps, BaseTransformedProps } from '../types';
+import { CrossFilterPart } from '../utils/crossFilter';
 
 export interface HeatmapFormData extends QueryFormData {
   bottomMargin: string;
@@ -54,4 +55,7 @@ export interface HeatmapChartProps extends BaseChartProps<HeatmapFormData> {
   formData: HeatmapFormData;
 }
 
-export type HeatmapTransformedProps = BaseTransformedProps<HeatmapFormData>;
+export type HeatmapTransformedProps = BaseTransformedProps<HeatmapFormData> & {
+  /** The filter parts behind the cell at these axis positions. */
+  getCellFilterParts?: (xIndex: number, yIndex: number) => CrossFilterPart[];
+};

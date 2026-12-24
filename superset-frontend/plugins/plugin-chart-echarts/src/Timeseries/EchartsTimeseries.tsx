@@ -32,9 +32,14 @@ import type GlobalModel from 'echarts/types/src/model/Global';
 import type ComponentModel from 'echarts/types/src/model/Component';
 import { EchartsHandler, EventHandlers } from '../types';
 import Echart from '../components/Echart';
-import { TimeseriesChartTransformedProps } from './types';
+import { OrientationType, TimeseriesChartTransformedProps } from './types';
 import { formatSeriesName } from '../utils/series';
 import { ExtraControls } from '../components/ExtraControls';
+import {
+  canCrossFilterByAxis,
+  getClickedPoint,
+  getMarkCrossFilter,
+} from '../utils/crossFilter';
 
 const TIMER_DURATION = 300;
 
@@ -156,39 +161,20 @@ export default function EchartsTimeseries({
 
   // Cross-filter using X-axis value when no dimensions are set (issue #25334)
   const getXAxisCrossFilterDataMask = useCallback(
-    (xAxisValue: string | number) => {
-      const stringValue = String(xAxisValue);
-      const selected: string[] = Object.values(selectedValues);
-      let values: string[];
-      if (selected.includes(stringValue)) {
-        values = selected.filter(v => v !== stringValue);
-      } else {
-        values = [stringValue];
-      }
-      return {
-        dataMask: {
-          extraFormData: {
-            filters:
-              values.length === 0
-                ? []
-                : [
-                    {
-                      col: xAxis.label,
-                      op: 'IN' as const,
-                      val: values,
-                    },
-                  ],
+    (value: string | number) =>
+      getMarkCrossFilter(
+        [
+          {
+            column: xAxis.column ?? xAxis.label,
+            value,
+            label: xValueFormatter(value as number),
+            timeGrain:
+              xAxis.type === AxisType.Time ? xAxis.timeGrain : undefined,
           },
-          filterState: {
-            label: values.length ? values : undefined,
-            value: values.length ? values : null,
-            selectedValues: values.length ? values : null,
-          },
-        },
-        isCurrentValueSelected: selected.includes(stringValue),
-      };
-    },
-    [selectedValues, xAxis.label],
+        ],
+        Object.values(selectedValues),
+      ),
+    [selectedValues, xAxis, xValueFormatter],
   );
 
   const handleChange = useCallback(
@@ -212,13 +198,16 @@ export default function EchartsTimeseries({
     [emitCrossFilters, setDataMask, getXAxisCrossFilterDataMask],
   );
 
-  // Determine if X-axis can be used for cross-filtering (categorical axis without dimensions)
+  // Determine if X-axis can be used for cross-filtering (names or time buckets, without dimensions)
   const canCrossFilterByXAxis =
-    !hasDimensions && xAxis.type === AxisType.Category;
+    !hasDimensions && canCrossFilterByAxis(xAxis.type, xAxis.timeGrain);
+  // A horizontal chart holds each point as [metric, x-axis value]
+  const xAxisIndex =
+    formData.orientation === OrientationType.Horizontal ? 1 : 0;
 
   const eventHandlers: EventHandlers = {
     click: props => {
-      // Allow cross-filter by dimensions OR by categorical X-axis (issue #25334)
+      // Allow cross-filter by dimensions OR by X-axis (issue #25334)
       if (!hasDimensions && !canCrossFilterByXAxis) {
         return;
       }
@@ -231,9 +220,12 @@ export default function EchartsTimeseries({
           // Cross-filter by dimension (original behavior)
           const { seriesName: name } = props;
           handleChange(name);
-        } else if (canCrossFilterByXAxis && props.data?.[0] != null) {
+        } else if (canCrossFilterByXAxis) {
           // Cross-filter by X-axis value when no dimensions (issue #25334)
-          handleXAxisChange(props.data[0]);
+          const xAxisValue = getClickedPoint(props)?.[xAxisIndex];
+          if (xAxisValue != null) {
+            handleXAxisChange(xAxisValue);
+          }
         }
       }, TIMER_DURATION);
     },
@@ -311,12 +303,15 @@ export default function EchartsTimeseries({
           });
         });
 
-        // Provide cross-filter for dimensions OR categorical X-axis (issue #25334)
+        // Provide cross-filter for dimensions OR X-axis (issue #25334)
         let crossFilter;
         if (hasDimensions) {
           crossFilter = getCrossFilterDataMask(seriesName);
-        } else if (canCrossFilterByXAxis && data?.[0] != null) {
-          crossFilter = getXAxisCrossFilterDataMask(data[0]);
+        } else if (canCrossFilterByXAxis) {
+          const xAxisValue = getClickedPoint(eventParams)?.[xAxisIndex];
+          if (xAxisValue != null) {
+            crossFilter = getXAxisCrossFilterDataMask(xAxisValue);
+          }
         }
 
         onContextMenu(pointerEvent.clientX, pointerEvent.clientY, {
