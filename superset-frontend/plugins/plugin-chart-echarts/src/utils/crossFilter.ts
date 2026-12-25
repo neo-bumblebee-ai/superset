@@ -25,6 +25,7 @@ import {
   createTimeRangeFromGranularity,
   getColumnLabel,
 } from '@superset-ui/core';
+import type { EChartsType } from 'echarts/core';
 import { OpacityEnum } from '../constants';
 
 type CrossFilter = NonNullable<ContextMenuFilters['crossFilter']>;
@@ -146,6 +147,49 @@ export const getClickedPoint = ({
   value?: unknown;
   data?: unknown;
 }): any[] | undefined => [value, data].find(Array.isArray) as any[] | undefined;
+
+type ClickEvent = {
+  value?: unknown;
+  data?: unknown;
+  seriesIndex?: number;
+  event?: { offsetX?: number; offsetY?: number };
+};
+
+/**
+ * The clicked mark, or the nearest point of the series when the click landed on
+ * the line or area itself: those events only name the series.
+ */
+export const getNearestPoint = (
+  event: ClickEvent,
+  chart: EChartsType | undefined,
+  axisIndex = 0,
+): any[] | undefined => {
+  const point = getClickedPoint(event);
+  const { seriesIndex, event: { offsetX, offsetY } = {} } = event;
+  if (point || !chart || seriesIndex === undefined) {
+    return point;
+  }
+  const clicked = [offsetX, offsetY][axisIndex];
+  if (clicked === undefined) {
+    return undefined;
+  }
+  const series = chart.getOption().series as { data?: unknown[] }[];
+  let nearest: any[] | undefined;
+  let shortest = Infinity;
+  (series?.[seriesIndex]?.data ?? []).forEach(data => {
+    const candidate = getClickedPoint({ data, value: (data as any)?.value });
+    if (!candidate) {
+      return;
+    }
+    const pixel = chart.convertToPixel({ seriesIndex }, candidate);
+    const distance = Math.abs(pixel?.[axisIndex] - clicked);
+    if (distance < shortest) {
+      shortest = distance;
+      nearest = candidate;
+    }
+  });
+  return nearest;
+};
 
 /** Fade every mark of a series except the selected ones. */
 export function dimUnselected<T>(

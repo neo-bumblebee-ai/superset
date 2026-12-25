@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import {
   AxisType,
   BinaryQueryObjectFilterClause,
@@ -28,11 +28,11 @@ import {
 } from '@superset-ui/core';
 import { EchartsMixedTimeseriesChartTransformedProps } from './types';
 import Echart from '../components/Echart';
-import { EventHandlers } from '../types';
+import { EchartsHandler, EventHandlers } from '../types';
 import { formatSeriesName } from '../utils/series';
 import {
   canCrossFilterByAxis,
-  getClickedPoint,
+  getNearestPoint,
   getMarkCrossFilter,
 } from '../utils/crossFilter';
 
@@ -56,6 +56,7 @@ export default function EchartsMixedTimeseries({
   refs,
   coltypeMapping,
 }: EchartsMixedTimeseriesChartTransformedProps) {
+  const echartRef = useRef<EchartsHandler | null>(null);
   const isFirstQuery = useCallback(
     (seriesIndex: number) => seriesIndex < seriesBreakdown,
     [seriesBreakdown],
@@ -158,7 +159,10 @@ export default function EchartsMixedTimeseries({
   const eventHandlers: EventHandlers = {
     click: props => {
       const { seriesName, seriesIndex } = props;
-      const xAxisValue = getClickedPoint(props)?.[0];
+      const xAxisValue = getNearestPoint(
+        props,
+        echartRef.current?.getEchartInstance(),
+      )?.[0];
       if (!canCrossFilterByXAxis) {
         handleChange(seriesName, seriesIndex);
       } else if (emitCrossFilters && xAxisValue != null) {
@@ -227,7 +231,10 @@ export default function EchartsMixedTimeseries({
         if (hasCrossFilter) {
           crossFilter = getCrossFilterDataMask(seriesName, seriesIndex);
         } else if (canCrossFilterByXAxis) {
-          const xAxisValue = getClickedPoint(eventParams)?.[0];
+          const xAxisValue = getNearestPoint(
+            eventParams,
+            echartRef.current?.getEchartInstance(),
+          )?.[0];
           if (xAxisValue != null) {
             crossFilter = getXAxisCrossFilterDataMask(xAxisValue);
           }
@@ -248,6 +255,7 @@ export default function EchartsMixedTimeseries({
 
   return (
     <Echart
+      ref={echartRef}
       refs={refs}
       height={height}
       width={width}

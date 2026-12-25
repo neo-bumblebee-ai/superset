@@ -22,6 +22,7 @@ import {
   dimUnselected,
   getMarkCrossFilter,
   getTimeBucketRange,
+  getNearestPoint,
 } from '../../src/utils/crossFilter';
 
 const FEBRUARY = Date.UTC(2024, 1, 1);
@@ -110,4 +111,58 @@ test('fades every mark but the selected one and keeps its style', () => {
     },
     { value: ['c', 3], itemStyle: { opacity: 0.3 } },
   ]);
+});
+
+const lineChart = (data: unknown[]) =>
+  ({
+    getOption: () => ({ series: [{ data: [] }, { data }] }),
+    // 100 pixels per step across, and 10 per unit down
+    convertToPixel: (_: unknown, [x, y]: [string | number, number]) => [
+      (typeof x === 'string' ? ['Auto', 'Home', 'Life'].indexOf(x) : x) * 100,
+      y * 10,
+    ],
+  }) as any;
+
+test.each([
+  [
+    'names',
+    [
+      ['Auto', 5],
+      ['Home', 3],
+      ['Life', 9],
+    ],
+    ['Home', 3],
+  ],
+  [
+    'times',
+    [
+      [0, 5],
+      [1, 3],
+      [2, 9],
+    ],
+    [1, 3],
+  ],
+  ['styled points', [{ value: [0, 5] }, { value: [1, 3] }], [1, 3]],
+])('a click on the line selects the nearest point: %s', (_, data, expected) => {
+  const event = { seriesIndex: 1, event: { offsetX: 120, offsetY: 0 } };
+  expect(getNearestPoint(event, lineChart(data))).toEqual(expected);
+});
+
+test('a click on a mark keeps its own point', () => {
+  const event = { data: [2, 9], seriesIndex: 1, event: { offsetX: 0 } };
+  expect(getNearestPoint(event, lineChart([[0, 5]]))).toEqual([2, 9]);
+});
+
+test('on a horizontal chart the nearest point is measured down the axis', () => {
+  const event = { seriesIndex: 1, event: { offsetX: 0, offsetY: 28 } };
+  expect(
+    getNearestPoint(
+      event,
+      lineChart([
+        [0, 5],
+        [1, 3],
+      ]),
+      1,
+    ),
+  ).toEqual([1, 3]);
 });

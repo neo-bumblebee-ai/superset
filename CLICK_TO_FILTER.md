@@ -31,6 +31,7 @@ Apache Superset 6.1.0 with two changes: clicking a mark filters the dashboard on
 | Bubble | A click does nothing | Filters by the bubble's name and group |
 | Bar split by a dimension | Filters by the dimension only | Filters by the bar and the dimension |
 
+- Clicking a line between two of its points selects the nearest one.
 - Clicking the same mark again clears the filter. The other marks fade while it is on.
 - A month, week or day sets the time range, as the time range filter does. It reaches charts whose time column has a different name, and it wins over the time range filter.
 - A line, area or mixed chart with a dimension still filters by the dimension, as before.

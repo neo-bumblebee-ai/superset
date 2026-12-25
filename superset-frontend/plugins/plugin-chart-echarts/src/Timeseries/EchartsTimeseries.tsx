@@ -40,6 +40,7 @@ import {
   getClickedPoint,
   getSeriesDimensions,
   getMarkCrossFilter,
+  getNearestPoint,
 } from '../utils/crossFilter';
 
 const TIMER_DURATION = 300;
@@ -258,7 +259,11 @@ export default function EchartsTimeseries({
           handleChange(name);
         } else if (canCrossFilterByXAxis) {
           // Cross-filter by X-axis value when no dimensions (issue #25334)
-          const xAxisValue = getClickedPoint(props)?.[xAxisIndex];
+          const xAxisValue = getNearestPoint(
+            props,
+            echartRef.current?.getEchartInstance(),
+            xAxisIndex,
+          )?.[xAxisIndex];
           if (xAxisValue != null) {
             handleXAxisChange(xAxisValue);
           }
@@ -352,7 +357,11 @@ export default function EchartsTimeseries({
         } else if (hasDimensions) {
           crossFilter = getCrossFilterDataMask(seriesName);
         } else if (canCrossFilterByXAxis) {
-          const xAxisValue = getClickedPoint(eventParams)?.[xAxisIndex];
+          const xAxisValue = getNearestPoint(
+            eventParams,
+            echartRef.current?.getEchartInstance(),
+            xAxisIndex,
+          )?.[xAxisIndex];
           if (xAxisValue != null) {
             crossFilter = getXAxisCrossFilterDataMask(xAxisValue);
           }

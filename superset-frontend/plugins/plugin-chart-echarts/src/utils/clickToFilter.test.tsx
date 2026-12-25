@@ -28,13 +28,30 @@ import EchartsMixedTimeseries from '../MixedTimeseries/EchartsMixedTimeseries';
 import type { EchartsProps } from '../types';
 
 const mockEchart = jest.fn();
+const mockMonths = [Date.UTC(2024, 0, 1), Date.UTC(2024, 1, 1)];
+const mockChart = {
+  getOption: () => ({
+    series: [{ data: [] }, { data: mockMonths.map(month => [month, 1]) }],
+  }),
+  convertToPixel: (_: unknown, [x]: number[]) => [
+    mockMonths.indexOf(x) * 100,
+    0,
+  ],
+};
 
 jest.mock('../components/Echart', () => ({
   __esModule: true,
-  default: (props: EchartsProps) => {
-    mockEchart(props);
-    return null;
-  },
+  default: jest
+    .requireActual<typeof import('react')>('react')
+    .forwardRef((props: EchartsProps, ref) => {
+      mockEchart(props);
+      jest
+        .requireActual<typeof import('react')>('react')
+        .useImperativeHandle(ref, () => ({
+          getEchartInstance: () => mockChart,
+        }));
+      return null;
+    }),
 }));
 
 const latest = () => mockEchart.mock.calls.at(-1)[0] as EchartsProps;
@@ -183,6 +200,20 @@ test('clicking a month in a mixed chart sets the time range', () => {
     seriesName: 'Incurred claims',
     seriesIndex: 1,
     value: [Date.UTC(2024, 1, 1), 670000],
+  });
+  expect(setDataMask.mock.calls[0][0].extraFormData).toEqual({
+    time_range: '2024-02-01T00:00:00 : 2024-03-01T00:00:00',
+  });
+});
+
+test('clicking the line between two months selects the nearest month', () => {
+  const setDataMask = jest.fn();
+  render(<EchartsMixedTimeseries {...mixedProps({ setDataMask })} />);
+  // ECharts only names the series when the line itself is clicked.
+  click({
+    seriesName: 'Loss ratio',
+    seriesIndex: 1,
+    event: { offsetX: 80, offsetY: 10 },
   });
   expect(setDataMask.mock.calls[0][0].extraFormData).toEqual({
     time_range: '2024-02-01T00:00:00 : 2024-03-01T00:00:00',
