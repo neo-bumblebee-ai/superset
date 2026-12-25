@@ -120,5 +120,7 @@ export type TimeseriesChartTransformedProps =
         column?: QueryFormColumn;
         timeGrain?: string;
       };
+      /** A bar chart split by a dimension, where a click selects one part of one bar. */
+      isSplitBar?: boolean;
       onFocusedSeries: (series: string | null) => void;
     };

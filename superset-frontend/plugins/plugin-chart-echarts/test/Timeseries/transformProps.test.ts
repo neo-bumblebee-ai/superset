@@ -1520,3 +1520,45 @@ test('should assign distinct dash patterns for multiple time offsets consistentl
   // must be different patterns
   expect(symbol1).not.toEqual(symbol2);
 });
+
+test('a selected part of a split bar stays bright and every other part fades', () => {
+  const chartProps = createTestChartProps({
+    formData: {
+      ...DEFAULT_FORM_DATA,
+      metric: 'written',
+      metrics: ['written'],
+      groupby: ['line'],
+      x_axis: 'broker',
+      seriesType: EchartsTimeseriesSeriesType.Bar,
+      stack: StackControlsValue.Stack,
+      xAxisForceCategorical: true,
+    } as Partial<EchartsTimeseriesFormData>,
+    queriesData: [
+      createTestQueryData(
+        [
+          { broker: 'Lumen', Property: 1, Casualty: 2 },
+          { broker: 'Fernhill', Property: 3, Casualty: 4 },
+        ],
+        {
+          colnames: ['broker', 'Property', 'Casualty'],
+          coltypes: [
+            GenericDataType.String,
+            GenericDataType.Numeric,
+            GenericDataType.Numeric,
+          ],
+          label_map: { Property: ['Property'], Casualty: ['Casualty'] },
+        },
+      ),
+    ],
+  });
+  const { echartOptions, isSplitBar, selectedValues } = transformProps({
+    ...chartProps,
+    filterState: { selectedValues: ['Lumen', 'Property'] },
+  } as EchartsTimeseriesChartProps);
+  expect(isSplitBar).toBe(true);
+  expect(Object.values(selectedValues)).toEqual(['Lumen', 'Property']);
+  const bright = (echartOptions.series as any[]).flatMap(({ name, data }) =>
+    data.filter(Array.isArray).map(([broker]: any[]) => `${broker} ${name}`),
+  );
+  expect(bright).toEqual(['Lumen Property']);
+});

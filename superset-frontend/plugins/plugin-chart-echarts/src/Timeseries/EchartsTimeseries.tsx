@@ -38,6 +38,7 @@ import { ExtraControls } from '../components/ExtraControls';
 import {
   canCrossFilterByAxis,
   getClickedPoint,
+  getSeriesDimensions,
   getMarkCrossFilter,
 } from '../utils/crossFilter';
 
@@ -59,6 +60,7 @@ export default function EchartsTimeseries({
   onFocusedSeries,
   xValueFormatter,
   xAxis,
+  isSplitBar,
   refs,
   emitCrossFilters,
   coltypeMapping,
@@ -177,6 +179,30 @@ export default function EchartsTimeseries({
     [selectedValues, xAxis, xValueFormatter],
   );
 
+  // One part of a split bar filters by the bar and by the part's dimensions
+  const getSplitBarCrossFilterDataMask = useCallback(
+    (value: string | number, seriesName: string) =>
+      getMarkCrossFilter(
+        [
+          {
+            column: xAxis.column ?? xAxis.label,
+            value,
+            label: xValueFormatter(value as number),
+            timeGrain:
+              xAxis.type === AxisType.Time ? xAxis.timeGrain : undefined,
+          },
+          ...getSeriesDimensions(labelMap, seriesName, groupby.length).map(
+            (dimension, index) => ({
+              column: groupby[index],
+              value: dimension,
+            }),
+          ),
+        ],
+        Object.values(selectedValues),
+      ),
+    [groupby, labelMap, selectedValues, xAxis, xValueFormatter],
+  );
+
   const handleChange = useCallback(
     (value: string) => {
       if (!emitCrossFilters) {
@@ -216,7 +242,17 @@ export default function EchartsTimeseries({
       }
       // Ensure that double-click events do not trigger single click event. So we put it in the timer.
       clickTimer.current = setTimeout(() => {
-        if (hasDimensions) {
+        const splitBarValue = isSplitBar
+          ? getClickedPoint(props)?.[xAxisIndex]
+          : undefined;
+        if (splitBarValue != null) {
+          if (emitCrossFilters) {
+            setDataMask(
+              getSplitBarCrossFilterDataMask(splitBarValue, props.seriesName)
+                .dataMask,
+            );
+          }
+        } else if (hasDimensions) {
           // Cross-filter by dimension (original behavior)
           const { seriesName: name } = props;
           handleChange(name);
@@ -305,7 +341,15 @@ export default function EchartsTimeseries({
 
         // Provide cross-filter for dimensions OR X-axis (issue #25334)
         let crossFilter;
-        if (hasDimensions) {
+        const splitBarValue = isSplitBar
+          ? getClickedPoint(eventParams)?.[xAxisIndex]
+          : undefined;
+        if (splitBarValue != null) {
+          crossFilter = getSplitBarCrossFilterDataMask(
+            splitBarValue,
+            seriesName,
+          );
+        } else if (hasDimensions) {
           crossFilter = getCrossFilterDataMask(seriesName);
         } else if (canCrossFilterByXAxis) {
           const xAxisValue = getClickedPoint(eventParams)?.[xAxisIndex];

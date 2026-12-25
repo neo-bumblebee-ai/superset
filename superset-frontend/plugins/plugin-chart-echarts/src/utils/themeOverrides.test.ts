@@ -16,7 +16,7 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-import { mergeEchartsThemeOverrides } from './themeOverrides';
+import { mergeEchartsThemeOverrides, themeAxisLists } from './themeOverrides';
 
 // =============================================================================
 // Basic Deep Merge Behavior
@@ -459,4 +459,21 @@ test('works with the full Echart.tsx merge pattern', () => {
     data: [4, 5, 6],
     itemStyle: { opacity: 0.8, borderRadius: 4 },
   });
+});
+
+test('themeAxisLists gives every axis in a list the theme and keeps its own settings', () => {
+  const line = { lineStyle: { color: 'grey' } };
+  const options = {
+    xAxis: { type: 'time' },
+    yAxis: [{ name: 'left' }, { name: 'right', splitLine: { show: false } }],
+  };
+  expect(themeAxisLists({ yAxis: { splitLine: line } }, options)).toEqual({
+    xAxis: { type: 'time' },
+    yAxis: [
+      { name: 'left', splitLine: line },
+      { name: 'right', splitLine: { ...line, show: false } },
+    ],
+  });
+  const single = { yAxis: { name: 'left' } };
+  expect(themeAxisLists({ yAxis: { splitLine: line } }, single)).toBe(single);
 });

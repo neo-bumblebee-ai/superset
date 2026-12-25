@@ -58,6 +58,7 @@ import {
   LegendOrientation,
   Refs,
 } from '../types';
+import { spaceMonthLabels } from '../utils/axisLabels';
 import { parseAxisBound } from '../utils/controls';
 import { safeParseEChartOptions } from '../utils/safeEChartOptionsParser';
 import {
@@ -704,7 +705,19 @@ export default function transformProps(
       nameLocation: 'middle',
       axisLabel: {
         hideOverlap: !(xAxisType === AxisType.Time && xAxisLabelRotation !== 0),
-        formatter: deduplicatedFormatter,
+        formatter:
+          xAxisType === AxisType.Time && xAxisLabelRotation === 0
+            ? spaceMonthLabels(
+                deduplicatedFormatter as (value: any) => string,
+                {
+                  width,
+                  timeGrain: timeGrainSqla,
+                  months: [...rebasedDataA, ...rebasedDataB].map(
+                    row => row[xAxisLabel],
+                  ),
+                },
+              )
+            : deduplicatedFormatter,
         rotate: xAxisLabelRotation,
         interval: xAxisLabelInterval,
         ...(showMaxLabel && {

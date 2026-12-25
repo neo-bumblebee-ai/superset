@@ -445,3 +445,40 @@ test('clicking a horizontal bar filters by its name and the real column', async 
     { col: 'client_country', op: 'IN', val: ['Canada'] },
   ]);
 });
+
+test('clicking one part of a split bar filters by the bar and the part, and again clears it', async () => {
+  const setDataMask = jest.fn();
+  const props = {
+    ...defaultProps,
+    emitCrossFilters: true,
+    setDataMask,
+    isSplitBar: true,
+    groupby: ['line'],
+    labelMap: { Property: ['Property'] },
+    formData: {
+      ...defaultFormData,
+      orientation: OrientationType.Horizontal,
+    },
+    xAxis: { label: 'Broker', column: 'broker', type: AxisType.Category },
+  };
+  const event = { seriesName: 'Property', value: [5, 'Lumen'] };
+  const { rerender } = render(<EchartsTimeseries {...props} />);
+  clickLatestChart(event);
+  await waitFor(() => expect(setDataMask).toHaveBeenCalledTimes(1));
+  const [{ extraFormData, filterState }] = setDataMask.mock.calls[0];
+  expect(extraFormData.filters).toEqual([
+    { col: 'broker', op: 'IN', val: ['Lumen'] },
+    { col: 'line', op: 'IN', val: ['Property'] },
+  ]);
+  expect(filterState.selectedValues).toEqual(['Lumen', 'Property']);
+
+  rerender(
+    <EchartsTimeseries
+      {...props}
+      selectedValues={{ [-1]: 'Lumen', [-2]: 'Property' }}
+    />,
+  );
+  clickLatestChart(event);
+  await waitFor(() => expect(setDataMask).toHaveBeenCalledTimes(2));
+  expect(setDataMask.mock.calls[1][0].extraFormData).toEqual({});
+});

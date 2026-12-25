@@ -29,10 +29,11 @@ Apache Superset 6.1.0 with two changes: clicking a mark filters the dashboard on
 | X-axis column with a display name | Filters by the display name, which the database does not know | Filters by the column |
 | Heatmap | A click does nothing | Filters by the cell's row and column |
 | Bubble | A click does nothing | Filters by the bubble's name and group |
+| Bar split by a dimension | Filters by the dimension only | Filters by the bar and the dimension |
 
 - Clicking the same mark again clears the filter. The other marks fade while it is on.
 - A month, week or day sets the time range, as the time range filter does. It reaches charts whose time column has a different name, and it wins over the time range filter.
-- A chart with a dimension still filters by the dimension, as before.
+- A line, area or mixed chart with a dimension still filters by the dimension, as before.
 
 The logic is in `superset-frontend/plugins/plugin-chart-echarts/src/utils/crossFilter.ts`.
 
@@ -43,9 +44,14 @@ Stock 6.1.0 draws the desktop page and shrinks it. Here, on screens up to 767px 
 - Every chart takes the full width. Small tiles stand two in a row.
 - A **Filters** button with the number of active filters opens them full screen. Applying them closes the panel.
 - A heatmap leaves out values that do not fit their cell. Tap the cell to read them.
+- A narrow chart by month labels every second or third month, at even gaps.
 - Nothing changes in edit mode or in the saved layout.
 
 The logic is in `superset-frontend/src/dashboard/util/phoneLayout.ts`.
+
+## Dark theme
+
+In 6.1.0 a mixed chart draws bright grid lines on the dark theme, because its two y-axes miss the theme's colours. Here they get them.
 
 ## Using it
 

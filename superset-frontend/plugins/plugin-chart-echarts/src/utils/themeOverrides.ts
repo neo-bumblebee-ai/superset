@@ -87,3 +87,30 @@ export function mergeEchartsThemeOverrides<T = any>(...sources: any[]): T {
 
   return mergeWith({}, ...sources, customizer);
 }
+
+/**
+ * A chart with two y-axes passes them as a list, and a list replaces the theme's defaults. Give
+ * each axis in the list those defaults, so its grid lines follow the theme. The axis's own
+ * settings win.
+ */
+export function themeAxisLists<T extends Record<string, any>>(
+  baseTheme: Record<string, any>,
+  options: T,
+): T {
+  const lists = (['xAxis', 'yAxis'] as const).filter(axis =>
+    Array.isArray(options?.[axis]),
+  );
+  return lists.length
+    ? {
+        ...options,
+        ...Object.fromEntries(
+          lists.map(axis => [
+            axis,
+            options[axis].map((item: any) =>
+              mergeEchartsThemeOverrides(baseTheme[axis], item),
+            ),
+          ]),
+        ),
+      }
+    : options;
+}

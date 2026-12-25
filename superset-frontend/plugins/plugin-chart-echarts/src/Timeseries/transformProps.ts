@@ -70,6 +70,7 @@ import {
   LegendType,
   Refs,
 } from '../types';
+import { spaceMonthLabels } from '../utils/axisLabels';
 import { parseAxisBound } from '../utils/controls';
 import {
   calculateLowerLogTick,
@@ -123,7 +124,11 @@ import {
 } from '../utils/formatters';
 import { safeParseEChartOptions } from '../utils/safeEChartOptionsParser';
 import { mergeCustomEChartOptions } from '../utils/mergeCustomEChartOptions';
-import { dimUnselected } from '../utils/crossFilter';
+import {
+  canCrossFilterByAxis,
+  dimUnselected,
+  getSeriesDimensions,
+} from '../utils/crossFilter';
 
 const visibleDashPatterns: ([number, number] | 'dashed' | 'dotted')[] = [
   'dashed',
@@ -322,6 +327,12 @@ export default function transformProps(
     seriesType,
   );
 
+  // A click on one part of a split bar selects both the bar and the part.
+  const isSplitBar =
+    seriesType === EchartsTimeseriesSeriesType.Bar &&
+    groupBy.length > 0 &&
+    canCrossFilterByAxis(xAxisType, timeGrainSqla);
+
   const [rawSeries, sortedTotalValues, minPositiveValue] = extractSeries(
     rebasedData,
     {
@@ -508,7 +519,8 @@ export default function transformProps(
         timeCompare: array,
         timeShiftColor,
         theme,
-        hasDimensions: (groupBy?.length ?? 0) > 0,
+        // The parts of a split bar fade one by one below, not as whole series.
+        hasDimensions: groupBy.length > 0 && !isSplitBar,
         colorByPrimaryAxis,
       },
     );
@@ -595,6 +607,25 @@ export default function transformProps(
       // eslint-disable-next-line no-param-reassign
       entry.data = dimUnselected((entry.data as any[]) || [], value =>
         selectedXValues.includes(String(value[isHorizontal ? 1 : 0])),
+      ) as any;
+    });
+  }
+
+  if (isSplitBar && selectedXValues.length) {
+    const [selectedX, ...selectedDimensions] = selectedXValues;
+    series.forEach(entry => {
+      const dimensions = getSeriesDimensions(
+        labelMap,
+        String(entry.name),
+        groupBy.length,
+      );
+      const isSelectedSeries =
+        dimensions.map(String).join() === selectedDimensions.join();
+      // eslint-disable-next-line no-param-reassign
+      entry.data = dimUnselected(
+        (entry.data as any[]) || [],
+        value =>
+          isSelectedSeries && String(value[isHorizontal ? 1 : 0]) === selectedX,
       ) as any;
     });
   }
@@ -908,7 +939,14 @@ export default function transformProps(
       // from overlapping each other, with showMaxLabel to ensure
       // the last data point label stays visible (#37181).
       hideOverlap: !(xAxisType === AxisType.Time && xAxisLabelRotation !== 0),
-      formatter: deduplicatedFormatter,
+      formatter:
+        xAxisType === AxisType.Time && xAxisLabelRotation === 0
+          ? spaceMonthLabels(deduplicatedFormatter as (value: any) => string, {
+              width,
+              timeGrain: timeGrainSqla,
+              months: rebasedData.map(row => row[xAxisLabel]),
+            })
+          : deduplicatedFormatter,
       rotate: xAxisLabelRotation,
       interval: xAxisLabelInterval,
       // Force last label on non-rotated time axes to prevent
@@ -1217,7 +1255,13 @@ export default function transformProps(
     groupby: groupBy,
     height,
     labelMap,
-    selectedValues,
+    // Keep the bar and its part in order; neither is a series to highlight.
+    selectedValues: isSplitBar
+      ? Object.fromEntries(
+          selectedXValues.map((value, index) => [-1 - index, value]),
+        )
+      : selectedValues,
+    isSplitBar,
     setDataMask,
     setControlValue,
     width,

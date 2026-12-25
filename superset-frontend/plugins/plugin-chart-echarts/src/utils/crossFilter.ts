@@ -131,6 +131,13 @@ export function getMarkCrossFilter(
   };
 }
 
+/** The dimension values of a series. With several metrics its labels start with the metric. */
+export const getSeriesDimensions = (
+  labelMap: Record<string, string[]>,
+  seriesName: string,
+  dimensionCount: number,
+): string[] => (labelMap[seriesName] ?? [seriesName]).slice(-dimensionCount);
+
 /** The numbers and names behind a clicked mark. A styled mark is an object that holds them. */
 export const getClickedPoint = ({
   value,
