@@ -47,13 +47,15 @@ export function useIsPhone(): boolean {
 
 /**
  * Without this tag a phone draws the page about 980px wide and shrinks it to fit.
+ * The minimum scale stops it zooming out, and so moving the page under the finger, when a
+ * tooltip sticks out past the edge for a moment. Zooming in still works.
  * Returns a function that takes the tag away again.
  */
 export function addViewportMeta(): () => void {
   if (document.querySelector('meta[name="viewport"]')) return () => {};
   const meta = document.createElement('meta');
   meta.name = 'viewport';
-  meta.content = 'width=device-width, initial-scale=1';
+  meta.content = 'width=device-width, initial-scale=1, minimum-scale=1';
   document.head.appendChild(meta);
   return () => meta.remove();
 }
