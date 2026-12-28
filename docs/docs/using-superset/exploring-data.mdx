@@ -709,6 +709,10 @@ label. Drill by and Drill to detail also retain the column identity. Display lab
 in axes and tooltips stay unchanged. This applies to both SQL datasets and semantic
 views; Mixed Time-series retains the column identity in Drill to detail as well.
 
+Mixed charts cross-filter the same way, separately for each query: clicking a series from
+a query without Dimensions filters on the x-axis column, and clicking a series from a query
+with Dimensions filters on those dimensions.
+
 To put categories in a custom order on an ECharts bar chart, choose a numeric sort metric such as `MAX(day_number)` under **Query → Sort query by**. Select that metric in **X-Axis Sort By** and enable **X-Axis Sort Ascending**. The sort metric can order weekdays without adding another plotted series. Metrics already plotted are also available there, including when a dimension splits the series.
 
 On Bar and Mixed charts, bars on a numeric x-axis (such as a `year` column) sit on a
